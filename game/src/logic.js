@@ -116,9 +116,23 @@
       } else if (kind === 'size') {
         diff.scale = rand() < 0.5 ? 0.55 : 1.6;
       } else if (kind === 'move') {
-        var ang = rand() * Math.PI * 2, dist = 34 + rand() * 18;
-        diff.x = clamp(item.x + Math.round(Math.cos(ang) * dist), 48, PANEL_W - 48);
-        diff.y = clamp(item.y + Math.round(Math.sin(ang) * dist), 48, PANEL_H - 48);
+        // Displacement must stay >= 30px after clamping, or the shift is
+        // invisible; retry directions, then fall back toward panel centre
+        // (always in bounds from any clamped item position).
+        diff.ox = item.x; diff.oy = item.y;
+        var placed = false;
+        for (var tryN = 0; tryN < 24 && !placed; tryN++) {
+          var ang = rand() * Math.PI * 2, dist = 36 + rand() * 18;
+          var nx = clamp(item.x + Math.round(Math.cos(ang) * dist), 48, PANEL_W - 48);
+          var ny = clamp(item.y + Math.round(Math.sin(ang) * dist), 48, PANEL_H - 48);
+          if (Math.hypot(nx - item.x, ny - item.y) >= 30) {
+            diff.x = nx; diff.y = ny; placed = true;
+          }
+        }
+        if (!placed) {
+          diff.x = item.x + (item.x < PANEL_W / 2 ? 42 : -42);
+          diff.y = item.y + (item.y < PANEL_H / 2 ? 20 : -20);
+        }
         diff.dx = diff.x - item.x; diff.dy = diff.y - item.y;
       } else if (kind === 'extra') {
         // The extra item appears only on the right, near (not on) a target.
@@ -134,10 +148,20 @@
         };
         diff.x = diff.extraItem.x; diff.y = diff.extraItem.y;
       }
+      // Separation covers every clickable centre: a 'move' diff is
+      // claimable at BOTH its original and shifted positions, so both
+      // must stay >= minSep from every other diff's centres.
+      var pts = [[diff.x, diff.y]];
+      if (kind === 'move') pts.push([diff.ox, diff.oy]);
       var ok = true;
-      for (var d = 0; d < diffs.length; d++) {
-        var ddx = diffs[d].x - diff.x, ddy = diffs[d].y - diff.y;
-        if (ddx * ddx + ddy * ddy < minSep * minSep) { ok = false; break; }
+      for (var d = 0; d < diffs.length && ok; d++) {
+        var other = [[diffs[d].x, diffs[d].y]];
+        if (diffs[d].kind === 'move') other.push([diffs[d].ox, diffs[d].oy]);
+        for (var p = 0; p < pts.length && ok; p++)
+          for (var q = 0; q < other.length; q++) {
+            var ddx = other[q][0] - pts[p][0], ddy = other[q][1] - pts[p][1];
+            if (ddx * ddx + ddy * ddy < minSep * minSep) { ok = false; break; }
+          }
       }
       if (ok) diffs.push(diff);
     }
@@ -167,14 +191,22 @@
   }
 
   // Hit test: nearest unfound difference within radius of (x, y) in
-  // panel coordinates, or null. Radius scales a little with level density.
-  function hitDiff(scene, x, y) {
-    var best = null, bestD = 34 * 34;
+  // panel coordinates, or null. A 'move' difference is claimable at
+  // both its original (left picture) and shifted (right picture)
+  // positions. Radius defaults to 30 panel px; the renderer passes a
+  // larger radius for touch input on small screens.
+  function hitDiff(scene, x, y, radius) {
+    var r = radius || 30;
+    var best = null, bestD = r * r;
     for (var i = 0; i < scene.diffs.length; i++) {
       var d = scene.diffs[i];
       if (d.found) continue;
       var dx = d.x - x, dy = d.y - y, dist = dx * dx + dy * dy;
       if (dist < bestD) { bestD = dist; best = d; }
+      if (d.kind === 'move') {
+        dx = d.ox - x; dy = d.oy - y; dist = dx * dx + dy * dy;
+        if (dist < bestD) { bestD = dist; best = d; }
+      }
     }
     return best;
   }

@@ -1,0 +1,7 @@
+L1 park: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 3.8%, kinds {"size":1193,"move":1181,"color":1252,"gone":1206,"extra":1168}
+L2 harbor: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 5.1%, kinds {"extra":1554,"size":1638,"color":1666,"move":1566,"gone":1576}
+L3 market: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 6.2%, kinds {"move":1857,"color":2031,"extra":1976,"size":2109,"gone":2027}
+L4 farm: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 6.1%, kinds {"color":2052,"gone":2065,"move":1811,"size":2020,"extra":2052}
+L5 festival: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 7.5%, kinds {"size":2481,"extra":2448,"move":2259,"color":2367,"gone":2445}
+L6 space: 2000 seeds, min centre separation 105px, min move displacement 30px, lucky-click 8.8%, kinds {"extra":2906,"size":2864,"move":2420,"color":2908,"gone":2902}
+VALIDATE PASS

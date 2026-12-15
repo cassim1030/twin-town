@@ -32,8 +32,15 @@ and picks difference targets with guaranteed separation. The validator
 ships in this repo and drives the shipped generator headlessly:
 
 - `node tools/validate.mjs` — 2000 seeds per level: exact difference
-  count, centres ≥105px apart and in-bounds, perfect player always
-  finishes, random-click luck rate 4–10%. **All 6 levels PASS.**
+  count, every clickable centre ≥105px apart and in-bounds (a moved
+  object is claimable at both its original and shifted spots, and the
+  shift is always ≥30px), perfect player always finishes,
+  random-click luck rate under 9%. **All 6 levels PASS**
+  (report: `tools/validate-report.txt`).
+- `node tools/pixel-check.mjs` — renders real scenes headlessly and
+  verifies every recolor difference actually changes pixels between
+  the panels (335 colour diffs checked, worst case 133 differing
+  pixels; report: `tools/pixel-check-report.txt`).
 
 ## Tech
 

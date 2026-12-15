@@ -1,0 +1,36 @@
+colour diffs pixel-checked: 335 (60 seeds/level)
+  alien: n=6 min differing pixels=796
+  balloon: n=18 min differing pixels=884
+  barn: n=4 min differing pixels=2075
+  bench: n=5 min differing pixels=484
+  bird: n=11 min differing pixels=662
+  boat: n=8 min differing pixels=653
+  buoy: n=3 min differing pixels=544
+  cat: n=8 min differing pixels=1348
+  chicken: n=5 min differing pixels=133
+  cloud: n=40 min differing pixels=1079
+  comet: n=7 min differing pixels=343
+  fence: n=7 min differing pixels=1226
+  firework: n=11 min differing pixels=774
+  fish: n=7 min differing pixels=876
+  flag: n=7 min differing pixels=257
+  flower: n=8 min differing pixels=831
+  fruit: n=9 min differing pixels=1039
+  lantern: n=13 min differing pixels=1221
+  lighthouse: n=6 min differing pixels=350
+  moon: n=18 min differing pixels=812
+  mushroom: n=12 min differing pixels=562
+  planet: n=12 min differing pixels=1342
+  rocket: n=10 min differing pixels=359
+  satellite: n=12 min differing pixels=504
+  sign: n=7 min differing pixels=596
+  stall: n=7 min differing pixels=397
+  star: n=16 min differing pixels=771
+  sun: n=20 min differing pixels=1021
+  tent: n=6 min differing pixels=1106
+  tree: n=10 min differing pixels=1226
+  ufo: n=7 min differing pixels=717
+  umbrella: n=6 min differing pixels=1218
+  wave: n=9 min differing pixels=441
+worst colour diff: {"lv":3,"seed":19,"type":"chicken","diffPx":133}
+PIXEL CHECK PASS

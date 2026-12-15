@@ -36,7 +36,8 @@
       win: 'Scene cleared!', lose: 'Time up!', stars: 'stars',
       levelNames: ['Sunny Park', 'Harbor Day', 'Market Morning', 'Green Farm', 'Lantern Festival', 'Star Port'],
       share: function (lv, st, sec) { return 'TWIN TOWN Lv' + lv + ' cleared with ' + st + ' stars in ' + sec + 's! Can you spot them faster?'; },
-      locked: 'Locked', best: 'Best', tapHint: 'Tap a difference!'
+      locked: 'Locked', best: 'Best', tapHint: 'Tap a difference!',
+      rotate: '↻ Turn your phone sideways for a bigger view', copyFail: 'Copy failed'
     },
     zh: {
       title: '雙城找不同', sub: '找不同大挑戰',
@@ -49,7 +50,8 @@
       win: '過關！', lose: '時間到！', stars: '星',
       levelNames: ['晴天公園', '港灣白天', '市集早晨', '綠色農場', '燈籠慶典', '星際港口'],
       share: function (lv, st, sec) { return '雙城找不同 第' + lv + '關 ' + st + '星過關，用時' + sec + '秒！你能找得更快嗎？'; },
-      locked: '未解鎖', best: '最佳', tapHint: '點出不同之處！'
+      locked: '未解鎖', best: '最佳', tapHint: '點出不同之處！',
+      rotate: '↻ 請將手機橫放，畫面更大更好找', copyFail: '複製失敗'
     },
     es: {
       title: 'CIUDAD GEMELA', sub: 'Encuentra las diferencias',
@@ -62,7 +64,8 @@
       win: '¡Escena superada!', lose: '¡Se acabó el tiempo!', stars: 'estrellas',
       levelNames: ['Parque soleado', 'Día en el puerto', 'Mercado matutino', 'Granja verde', 'Festival de faroles', 'Puerto estelar'],
       share: function (lv, st, sec) { return 'CIUDAD GEMELA nivel ' + lv + ' superado con ' + st + ' estrellas en ' + sec + 's. ¿Puedes hacerlo más rápido?'; },
-      locked: 'Bloqueado', best: 'Mejor', tapHint: '¡Toca una diferencia!'
+      locked: 'Bloqueado', best: 'Mejor', tapHint: '¡Toca una diferencia!',
+      rotate: '↻ Gira tu teléfono para verlo más grande', copyFail: 'Error al copiar'
     }
   };
   var lang = store.get('twintown-lang') || 'en';
@@ -96,7 +99,7 @@
   var state = 'title'; // title | play | win | lose
   var scene = null, levelIndex = 0, seed = 1;
   var timeLeft = 0, elapsed = 0, mistakes = 0, hints = 3;
-  var hintPulse = null, shakeUntil = 0, lastTs = 0, copiedFlash = 0;
+  var hintPulse = null, shakeUntil = 0, lastTs = 0, copiedFlash = 0, copyFailFlash = 0;
   var particles = [];
 
   function startLevel(lv, sd) {
@@ -204,11 +207,14 @@
       circle(it.x + s * 0.18, it.y - s * 0.08, s * 0.07, '#7a4a00');
     },
     cloud: function (it, s) {
-      var c = 'rgba(255,255,255,0.92)';
+      // Tinted by the item colour (pastel version) so a 'color'
+      // difference on a cloud is actually visible.
+      var c = shade(it.color, 1.5);
       circle(it.x - s * 0.45, it.y + s * 0.12, s * 0.4, c);
       circle(it.x, it.y - s * 0.15, s * 0.52, c);
       circle(it.x + s * 0.48, it.y + s * 0.12, s * 0.4, c);
       rect(it.x - s * 0.8, it.y + s * 0.05, s * 1.6, s * 0.42, c);
+      circle(it.x - s * 0.12, it.y - s * 0.3, s * 0.2, 'rgba(255,255,255,0.75)');
     },
     boat: function (it, s) {
       tri(it.x, it.y - s * 1.0, it.x, it.y - s * 0.1, it.x + s * 0.75 * it.flip, it.y - s * 0.1, '#ffffff');
@@ -241,7 +247,8 @@
       circle(it.x, it.y - s * 0.72, s * 0.16, '#ffe066');
     },
     wave: function (it, s) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      // Stroke uses the item colour so a 'color' difference shows.
+      ctx.strokeStyle = it.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(it.x - s * 0.45, it.y, s * 0.42, Math.PI * 1.05, Math.PI * 1.95);
       ctx.stroke();
@@ -360,7 +367,9 @@
       ctx.arc(it.x, it.y, s * 0.62, Math.PI * 0.32, Math.PI * 1.68);
       ctx.quadraticCurveTo(it.x + s * 0.55 * it.flip, it.y, it.x + s * 0.34 * it.flip, it.y - s * 0.52);
       ctx.closePath();
-      ctx.fillStyle = '#ffe9a8'; ctx.fill();
+      // Fill uses the item colour so a 'color' difference shows.
+      ctx.fillStyle = it.color; ctx.fill();
+      ctx.strokeStyle = shade(it.color, 0.75); ctx.lineWidth = 2; ctx.stroke();
     },
     firework: function (it, s) {
       ctx.strokeStyle = it.color; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -477,10 +486,15 @@
     // found rings + hint pulse
     scene.diffs.forEach(function (d) {
       if (d.found) {
-        ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.arc(ox + d.x, oy + d.y, 40, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(ox + d.x, oy + d.y, 45, 0, Math.PI * 2); ctx.stroke();
+        // 'move' diffs get a ring at both the original and shifted
+        // positions so both pictures show what changed.
+        var ringPts = d.kind === 'move' ? [[d.x, d.y], [d.ox, d.oy]] : [[d.x, d.y]];
+        ringPts.forEach(function (pt) {
+          ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(ox + pt[0], oy + pt[1], 40, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(ox + pt[0], oy + pt[1], 45, 0, Math.PI * 2); ctx.stroke();
+        });
       }
     });
     if (hintPulse && performance.now() < hintPulse.until) {
@@ -608,7 +622,9 @@
       text(Math.round(elapsed) + 's · ' + T().mistakes + ' ' + mistakes, W / 2, 362, 27, '#ffd166');
       if (levelIndex < 5) button('next', W / 2 - 310, 420, 290, 64, T().next + ' ▶', '#2ecc71');
       button('copy', W / 2 + 20, 420, 290, 64,
-             performance.now() < copiedFlash ? T().copied : T().copy, '#3498db');
+             performance.now() < copiedFlash ? T().copied
+               : performance.now() < copyFailFlash ? T().copyFail : T().copy,
+             performance.now() < copyFailFlash ? '#c0392b' : '#3498db');
       button('menu', W / 2 - 145, 510, 290, 58, T().menu, 'rgba(255,255,255,0.22)');
     } else {
       text(T().lose, W / 2, 230, 58, '#ffffff', 'center', true);
@@ -633,6 +649,12 @@
     else if (state === 'play') drawPlay();
     else drawEnd();
     langButtons();
+    // Portrait phones get a small letterboxed canvas: nudge to rotate.
+    if (window.innerHeight > window.innerWidth) {
+      ctx.beginPath(); ctx.roundRect(W / 2 - 360, H - 64, 720, 48, 24);
+      ctx.fillStyle = 'rgba(241,196,15,0.92)'; ctx.fill();
+      text(T().rotate, W / 2, H - 39, 25, '#4a3200', 'center', true);
+    }
     requestAnimationFrame(frame);
   }
 
@@ -641,8 +663,10 @@
     var r = cv.getBoundingClientRect();
     return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
   }
+  var viewScale = 1;
   function fitCanvas() {
     var scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+    viewScale = scale;
     cv.style.width = Math.floor(W * scale) + 'px';
     cv.style.height = Math.floor(H * scale) + 'px';
   }
@@ -653,16 +677,28 @@
     var st = L.starsFor(scene, Math.round(elapsed), mistakes);
     var msg = T().share(levelIndex + 1, st, Math.round(elapsed));
     function done() { copiedFlash = performance.now() + 1600; }
+    function failed() { copyFailFlash = performance.now() + 1600; }
+    // Legacy fallback: hidden textarea + execCommand. Only claim
+    // success when a path actually reports it.
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = msg;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else failed();
+      } catch (e) { failed(); }
+    }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).then(done, done);
+        navigator.clipboard.writeText(msg).then(done, legacy);
       } else {
-        var ta = document.createElement('textarea');
-        ta.value = msg; document.body.appendChild(ta);
-        ta.select(); document.execCommand('copy');
-        document.body.removeChild(ta); done();
+        legacy();
       }
-    } catch (e) { done(); }
+    } catch (e) { legacy(); }
   }
 
   cv.addEventListener('pointerdown', function (e) {
@@ -681,7 +717,13 @@
     else if (p.x >= RIGHT_X && p.x <= RIGHT_X + L.PANEL_W) px = p.x - RIGHT_X;
     if (px === null || p.y < PANEL_Y || p.y > PANEL_Y + L.PANEL_H) return;
     var py = p.y - PANEL_Y;
-    var hit = L.hitDiff(scene, px, py);
+    // Touch on a small screen: keep the target ~24 screen px radius
+    // by scaling the panel-space radius up as the canvas shrinks.
+    var radius = 30;
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      radius = Math.max(30, Math.min(84, 24 / Math.max(viewScale, 0.1)));
+    }
+    var hit = L.hitDiff(scene, px, py, radius);
     if (hit) {
       hit.found = true;
       beep(880, 0.12); setTimeout(function () { beep(1320, 0.16); }, 80);
@@ -708,7 +750,13 @@
       beep(520, 0.07);
       return;
     }
-    if (id === 'play') { beep(660, 0.1); startLevel(Math.min(progress.unlocked, 6) - 1); }
+    if (id === 'play') {
+      beep(660, 0.1);
+      // After clearing every scene, PLAY restarts at level 1 instead
+      // of replaying level 6 forever.
+      var allCleared = progress.stars.every(function (s) { return s > 0; });
+      startLevel(allCleared ? 0 : Math.min(progress.unlocked, 6) - 1);
+    }
     else if (id.indexOf('level-') === 0) { beep(660, 0.1); startLevel(parseInt(id.slice(6), 10)); }
     else if (id === 'menu') { state = 'title'; scene = L.generate(0, 20261215); }
     else if (id === 'next') startLevel(levelIndex + 1);
@@ -742,7 +790,12 @@
     state: function () { return state; },
     scene: function () { return scene; },
     startLevel: startLevel,
-    found: foundCount
+    found: foundCount,
+    level: function () { return levelIndex; },
+    copyState: function () {
+      return performance.now() < copiedFlash ? 'copied'
+        : performance.now() < copyFailFlash ? 'failed' : 'idle';
+    }
   };
 
   requestAnimationFrame(frame);
